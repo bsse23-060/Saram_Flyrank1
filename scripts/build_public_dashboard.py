@@ -13,9 +13,12 @@ def parse_aggregate(text):
             if len(values)!=5 or any(v is not None and not 0<=v<=1 for v in values):raise ValueError("Invalid metrics")
             models.append(dict(zip(("model","roc_auc","avg_precision","precision_at_50","recall","f1"),[m[1],*values])))
     if len(models)!=4 or len({m["model"] for m in models})!=4:raise ValueError("Expected four reference models")
-    rows=int(re.search(r"Rows scored: ([\d,]+)",text)[1].replace(",",""))
-    declining=int(re.search(r"Declining-label rows: ([\d,]+)",text)[1].replace(",",""))
-    if not 0<=declining<=rows:raise ValueError("Invalid aggregate counts")
+    row_count=re.search(r"Rows scored: ([\d,]+)",text)
+    decline_count=re.search(r"Declining-label rows: ([\d,]+)",text)
+    if row_count is None or decline_count is None:raise ValueError("Missing aggregate counts")
+    rows=int(row_count[1].replace(",",""))
+    declining=int(decline_count[1].replace(",",""))
+    if not 0<rows or not 0<=declining<=rows:raise ValueError("Invalid aggregate counts")
     return {"rows":rows,"declining":declining,"models":models,"scope":"Committed starter report; retrospective client holdout, not future prediction."}
 
 def main():

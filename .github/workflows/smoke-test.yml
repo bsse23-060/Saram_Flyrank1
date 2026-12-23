@@ -20,6 +20,10 @@ jobs:
           python-version: "3.12"
           cache: pip
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
       - name: Install dependencies
         run: pip install -r requirements.txt
 
@@ -27,6 +31,7 @@ jobs:
         run: |
           python -m unittest discover -s tests
           python scripts/build_public_dashboard.py --check
+          node --test tests/dashboard.test.mjs
       - name: Run the full pipeline on the sample
         run: python scripts/run_all.py
 

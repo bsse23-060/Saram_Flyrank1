@@ -2,7 +2,7 @@
 
 **Applied Search Intelligence: Google Search Ranking & Discoverability**
 
-[Open aggregate reference dashboard](https://bsse23-060.github.io/Saram_Flyrank1/) (committed starter report metrics only; not a deployed model or a completed internship assignment).
+[Open aggregate reference dashboard](https://bsse23-060.github.io/Saram_Flyrank1/) (committed starter report metrics only; not a deployed model or a completed internship assignment). The metric table supports keyboard sorting, distinguishes missing scores from zero and handles tied best results. Reproduce its aggregate validation with `node --test tests/dashboard.test.mjs`.
 
 This is the starting point for the FlyRank ML Internship. You **clone it into your own public
 repo** (one click — *Use this template*), build everything there, and submit that repo URL on
