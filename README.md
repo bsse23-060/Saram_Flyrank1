@@ -2,6 +2,8 @@
 
 **Applied Search Intelligence: Google Search Ranking & Discoverability**
 
+[Open aggregate reference dashboard](https://bsse23-060.github.io/Saram_Flyrank1/) (committed starter report metrics only; not a deployed model or a completed internship assignment).
+
 This is the starting point for the FlyRank ML Internship. You **clone it into your own public
 repo** (one click — *Use this template*), build everything there, and submit that repo URL on
 each assignment in your portal — it's your workspace, your submission, and your portfolio all
@@ -145,3 +147,7 @@ build on — and the `skills/` folder here is the instruction library for your A
 ---
 
 *Track leads: Mirza Ašćerić (ML) · Hole (data engineering). Code under MIT (see `LICENSE`); data under `DATA_USE.md`.*
+
+## Quality verification
+
+Run `python -m unittest discover -s tests` for deterministic utility regression checks. The aggregate dashboard exports only the four model-level metrics rows and population counts from the existing reference report: `python scripts/build_public_dashboard.py`, then `python scripts/build_public_dashboard.py --check`. No row-level data is published by the dashboard. The reference results are retrospective, not evidence of prospective accuracy.

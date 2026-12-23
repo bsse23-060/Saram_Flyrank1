@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -18,10 +19,13 @@ STEPS = [
 
 def run_step(index: int, script: str, label: str) -> None:
     print(f"\n{'=' * 70}\n▶ Step {index}/{len(STEPS)} — {label}\n{'=' * 70}", flush=True)
-    subprocess.run([sys.executable, str(ROOT / "scripts" / script)], cwd=ROOT, check=True)
+    subprocess.run([sys.executable, str(ROOT / "scripts" / script)], cwd=ROOT, check=True, env={**os.environ, "PYTHONIOENCODING": "utf-8"})
 
 
 def main() -> None:
+    # Preserve Unicode report headings on redirected Windows consoles too.
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     if not RAW_PATH.exists():
         raise SystemExit(
             f"Starter data not found: {RAW_PATH}\n"

@@ -110,11 +110,11 @@ def ensure_dirs() -> None:
 
 def write_json(path: Path, payload: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(payload, indent=2, sort_keys=True))
+    path.write_text(json.dumps(payload, indent=2, sort_keys=True), encoding="utf-8")
 
 
 def read_json(path: Path) -> dict:
-    return json.loads(path.read_text())
+    return json.loads(path.read_text(encoding="utf-8"))
 
 
 def display_path(path: Path | str) -> str:
@@ -146,10 +146,13 @@ def percentile_rank(series: pd.Series) -> pd.Series:
 
 
 def precision_at_k(y_true: Iterable[int], scores: Iterable[float], k: int) -> float:
+    if k <= 0:
+        raise ValueError("k must be positive")
     frame = pd.DataFrame({"y": list(y_true), "score": list(scores)})
     if frame.empty:
         return 0.0
-    top = frame.sort_values("score", ascending=False).head(min(k, len(frame)))
+    # Stable ordering makes equal-score examples reproducible.
+    top = frame.sort_values("score", ascending=False, kind="stable").head(min(k, len(frame)))
     return float(top["y"].mean()) if len(top) else 0.0
 
 

@@ -23,6 +23,10 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
+      - name: Unit and dashboard checks
+        run: |
+          python -m unittest discover -s tests
+          python scripts/build_public_dashboard.py --check
       - name: Run the full pipeline on the sample
         run: python scripts/run_all.py
 
