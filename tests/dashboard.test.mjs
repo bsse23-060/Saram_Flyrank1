@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {fields,validateMetrics,sortModels,bestModels} from "../docs/dashboard-model.mjs";
+import {fields,validateMetrics,sortModels,bestModels,parseAggregateJSON,baselineDelta} from "../docs/dashboard-model.mjs";
 const fixture=()=>JSON.parse(readFileSync(new URL("../docs/metrics.json",import.meta.url),"utf8"));
 test("published reference metrics validate and sort descending without altering the source",()=>{
  const data=validateMetrics(fixture()),initial=structuredClone(data);
@@ -26,4 +26,14 @@ test("malformed, duplicate, negative and zero-denominator aggregates are rejecte
   d=>d.models[0].roc_auc="0.8",d=>d.models[0].recall=1.01,d=>d.models.pop()
  ]){const data=fixture();corrupt(data);assert.throws(()=>validateMetrics(data));}
  assert.throws(()=>sortModels(fixture().models,"wrong"));
+});
+test('custom aggregate imports accept reference or valid hypothetical data, rejects private row payloads',()=>{
+ const reference=fixture();
+ const data=parseAggregateJSON(JSON.stringify(reference));
+ assert.equal(data.rows,reference.rows);
+ assert.ok(Math.abs(baselineDelta(data.models,data.models.find(m=>m.model==='random_forest'),'precision_at_50')-50)<1e-9);
+ assert.equal(baselineDelta(data.models,data.models[0],'recall'),null);
+ const custom=fixture();custom.rows=100;custom.declining=20;custom.models[0].roc_auc=.9;
+ assert.equal(sortModels(parseAggregateJSON(JSON.stringify(custom)).models,'roc_auc')[0].model,'decision_tree');
+ for(const x of ['not json','{}','x'.repeat(16001), JSON.stringify({...reference,records:[{}]}), JSON.stringify({...reference,models:reference.models.map(m=>({...m,url:'x'}))})])assert.throws(()=>parseAggregateJSON(x));
 });

@@ -151,3 +151,5 @@ build on — and the `skills/` folder here is the instruction library for your A
 ## Quality verification
 
 Run `python -m unittest discover -s tests` for deterministic utility regression checks. The aggregate dashboard exports only the four model-level metrics rows and population counts from the existing reference report: `python scripts/build_public_dashboard.py`, then `python scripts/build_public_dashboard.py --check`. No row-level data is published by the dashboard. The reference results are retrospective, not evidence of prospective accuracy.
+
+The dashboard also supports local comparison of user-provided aggregate JSON in the four-model schema; the source label distinguishes custom data from the published reference. Selected metric deltas are expressed in percentage points relative to the baseline, with missing metrics unavailable. Paste aggregate scores only, never individual rows or identifiers; there are no network submissions.
