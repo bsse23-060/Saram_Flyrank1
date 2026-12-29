@@ -25,3 +25,20 @@ export function bestModels(sorted,field){
  if(best===null||best===undefined)return [];
  return sorted.filter(m=>m[field]===best).map(m=>m.model);
 }
+// Aggregate-only import. Do not accept arbitrary nested/raw row data.
+export function parseAggregateJSON(text){
+ if(typeof text!=='string'||text.length>16000)throw Error('Aggregate JSON must be at most 16,000 characters.');
+ let data;
+ try{data=JSON.parse(text)}catch{throw Error('Invalid JSON. Copy an aggregate metrics object.');}
+ if(!data||(data.scope!==undefined&&(typeof data.scope!=='string'||data.scope.length>200))||Object.keys(data).some(k=>!['rows','declining','models','scope'].includes(k))||
+    !Array.isArray(data.models)||data.models.some(m=>!m||Object.keys(m).some(k=>!['model',...fields].includes(k))))
+  throw Error('Use aggregate counts and the four model metrics only; do not enter individual rows.');
+ return validateMetrics(data);
+}
+export function baselineDelta(models,model,field){
+ if(!fields.includes(field))throw Error('Unknown metric');
+ const baseline=models.find(m=>m.model==='baseline_rules')?.[field];
+ const value=model[field];
+ if(!Number.isFinite(value)||!Number.isFinite(baseline))return null;
+ return (value-baseline)*100;
+}
