@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {fields,validateMetrics,sortModels,bestModels,parseAggregateJSON,baselineDelta} from "../docs/dashboard-model.mjs";
+import {fields,validateMetrics,sortModels,bestModels,parseAggregateJSON,baselineDelta,comparePair} from "../docs/dashboard-model.mjs";
 const fixture=()=>JSON.parse(readFileSync(new URL("../docs/metrics.json",import.meta.url),"utf8"));
 test("published reference metrics validate and sort descending without altering the source",()=>{
  const data=validateMetrics(fixture()),initial=structuredClone(data);
@@ -36,4 +36,24 @@ test('custom aggregate imports accept reference or valid hypothetical data, reje
  const custom=fixture();custom.rows=100;custom.declining=20;custom.models[0].roc_auc=.9;
  assert.equal(sortModels(parseAggregateJSON(JSON.stringify(custom)).models,'roc_auc')[0].model,'decision_tree');
  for(const x of ['not json','{}','x'.repeat(16001), JSON.stringify({...reference,records:[{}]}), JSON.stringify({...reference,models:reference.models.map(m=>({...m,url:'x'}))})])assert.throws(()=>parseAggregateJSON(x));
+});
+
+test('pairwise comparison uses all published metrics, independently of the table sort',()=>{
+ const models=fixture().models, row=(a,b)=>comparePair(models,a,b);
+ const pair=row('random_forest','decision_tree');
+ assert.deepEqual(pair.map(x=>x.field),[...fields]);
+ assert.deepEqual(pair.map(x=>Math.round(x.delta*10)),[200,8,43,28,6]);
+ assert.ok(pair.every(x=>x.direction==='higher'));
+ assert.ok(row('decision_tree','random_forest').every(x=>x.direction==='lower'));
+ assert.deepEqual(row('baseline_rules','random_forest').map(x=>x.direction),['lower','lower','lower','unavailable','unavailable']);
+});
+test('pairwise comparison handles ties at zero, tiny differences and unreported scores',()=>{
+ const models=fixture().models,[left,right]=models;
+ for(const f of fields)left[f]=right[f]=0;
+ left.f1=0.000001;right.recall=null;
+ const result=comparePair(models,left.model,right.model);
+ assert.deepEqual(result.map(x=>x.direction),['tie','tie','tie','unavailable','higher']);
+ assert.equal(result[3].delta,null);
+ assert.throws(()=>comparePair(models,left.model,left.model));
+ assert.throws(()=>comparePair(models,left.model,'absent'));
 });

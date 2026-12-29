@@ -42,3 +42,14 @@ export function baselineDelta(models,model,field){
  if(!Number.isFinite(value)||!Number.isFinite(baseline))return null;
  return (value-baseline)*100;
 }
+
+// A null metric is unreported, not zero. Never average unlike measures.
+export function comparePair(models,leftName,rightName){
+ const left=models.find(m=>m.model===leftName),right=models.find(m=>m.model===rightName);
+ if(!left||!right||left===right)throw Error('Choose two different models.');
+ return fields.map(field=>{
+  const a=left[field],b=right[field];
+  const direction=a===null||b===null?'unavailable':a===b?'tie':a>b?'higher':'lower';
+  return {field,direction,delta:direction==='unavailable'?null:(a-b)*100};
+ });
+}

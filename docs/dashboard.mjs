@@ -1,8 +1,38 @@
-import {fields,validateMetrics,sortModels,bestModels,parseAggregateJSON,baselineDelta} from "./dashboard-model.mjs";
+import {fields,validateMetrics,sortModels,bestModels,parseAggregateJSON,baselineDelta,comparePair} from "./dashboard-model.mjs";
 const summary=document.querySelector("#summary"),rows=document.querySelector("#models"),metric=document.querySelector("#metric"),rank=document.querySelector("#rank");
 const headers=document.querySelectorAll("th[data-field]");
 const byId=id=>document.getElementById(id);
 let data=null,reference=null,source='Published starter report';
+const pairLeft=byId('pairLeft'),pairRight=byId('pairRight');
+function renderPair(){
+ if(!data)return;
+ const choices=data.models.map(m=>m.model).sort();
+ for(const [input,fallback] of [[pairLeft,'random_forest'],[pairRight,'decision_tree']]){
+  if(!input.options.length){
+   for(const name of choices)input.add(new Option(name.replaceAll('_',' '),name));
+   input.value=fallback;input.disabled=false;
+  }
+ }
+ const summary=byId('pairSummary'),details=byId('pairDetails');
+ details.replaceChildren();
+ if(pairLeft.value===pairRight.value){summary.textContent='Choose two different models to compare.';return;}
+ const result=comparePair(data.models,pairLeft.value,pairRight.value);
+ const counts=Object.fromEntries(['higher','lower','tie','unavailable'].map(key=>[key,result.filter(x=>x.direction===key).length]));
+ summary.textContent=counts.higher+' higher, '+counts.lower+' lower, '+counts.tie+' tied, '+counts.unavailable+' unavailable.';
+ for(const {field,direction,delta} of result){
+  const label=Array.from(metric.options).find(o=>o.value===field).text;
+  const item=document.createElement('li');
+  let value='Unavailable';
+  if(direction==='tie')value='Equal scores';
+  if(direction==='higher'||direction==='lower'){
+   const magnitude=Math.abs(delta);
+   value=(magnitude<0.01?'Less than 0.01':Number(magnitude.toFixed(2)).toString())+' pp '+direction;
+  }
+  item.textContent=label+': '+value;details.append(item);
+ }
+}
+pairLeft.addEventListener('change',renderPair);
+pairRight.addEventListener('change',renderPair);
 function render(){
  if(!data)return;
  const field=metric.value,label=metric.options[metric.selectedIndex].text,sorted=sortModels(data.models,field);
@@ -19,7 +49,7 @@ function render(){
  headers.forEach(h=>{if(h.dataset.field===field)h.setAttribute("aria-sort","descending");else h.removeAttribute("aria-sort");});
  const best=bestModels(sorted,field);
  rank.textContent=best.length>0?(best.length>1?"Tied highest documented score for ":"Highest documented score for ")+label+": "+best.join(", "):"No documented scores for "+label+".";
- metric.disabled=false;
+ metric.disabled=false;renderPair();
 }
 metric.addEventListener("change",render);
 byId('apply').onclick=()=>{
